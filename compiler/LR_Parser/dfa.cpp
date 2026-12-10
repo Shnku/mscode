@@ -1,97 +1,73 @@
 #include <iostream>
 #include <map>
 #include <set>
-#include <stdexcept>
-#include <tuple>
-#include <vector>
-
 using namespace std;
 
-// REMOVED: The empty State and Alphabet classes.
-// The template <typename State, typename Alphabet> handles this.
+// GENERIC DFA TEMPLATE (USING LIGHTWEIGHT STATE IDs)
 
-template <typename State, typename Alphabet>
+/**
+ * Keep your generic DFA design!
+ * TIP: Instantiate it as DFA<int, char> (storing State IDs) rather than
+ * DFA<State, char> so you don't copy heavy set<Item> objects in maps.
+ */
+template <typename StateID, typename Alphabet>
 class DFA {
 private:
-    set<State> Q;
+    set<StateID> Q;
     set<Alphabet> A;
-    map<pair<State, Alphabet>, State> P;
-    State q0;
-    set<State> F;
+    map<pair<StateID, Alphabet>, StateID> P;
+    StateID q0;
+    set<StateID> F;
 
 public:
-    // Default constructor: Note that q0 needs a value.
-    // If State is an int, it defaults to 0.
-    DFA()
-        : q0 {}
+    void setStartState(StateID start)
     {
+        q0 = start;
+        Q.insert(start);
     }
 
-    DFA(set<State> states, set<Alphabet> alphabet, State start)
+    void addAcceptState(StateID state)
     {
-        // Use -> instead of . for the this pointer, or just use the variable names
-        this->Q = states;
-        this->A = alphabet;
-        this->q0 = start;
+        Q.insert(state);
+        F.insert(state);
     }
 
-    void set_final_states(set<State> final_states)
+    void addTransition(StateID from, Alphabet symbol, StateID to)
     {
-        // Optional: Add validation here to ensure final_states is a subset of Q
-        this->F = final_states;
+        Q.insert(from);
+        Q.insert(to);
+        A.insert(symbol);
+        P[{ from, symbol }] = to;
     }
 
-    void add_transition(State from, Alphabet input, State to)
+    void addAcceptingState(StateID state)
     {
-        if (Q.count(from) && Q.count(to) && A.count(input)) {
-            P[{ from, input }] = to;
-        } else {
-            throw invalid_argument("State or Alphabet symbol not found in Q or A");
-        }
+        Q.insert(state);
+        F.insert(state);
     }
 
-    State get_next_state(State current, Alphabet input) const
+    bool hasTransition(StateID from, Alphabet symbol) const
     {
-        auto it = P.find({ current, input });
-        if (it == P.end()) {
-            throw runtime_error("Transition undefined for this state and symbol");
-        }
-        return it->second;
+        return P.find({ from, symbol }) != P.end();
     }
 
-    bool is_accepted(const vector<Alphabet>& input_sequence) const
+    StateID getTransition(StateID from, Alphabet symbol) const
     {
-        State current = q0;
-        for (const auto& symbol : input_sequence) {
-            try {
-                current = get_next_state(current, symbol);
-            } catch (const runtime_error&) {
-                return false;
-            }
-        }
-        return F.count(current);
+        return P.at({ from, symbol });
     }
 
-    const set<State>& get_states() const { return Q; }
-    const set<Alphabet>& get_alphabet() const { return A; }
-    const set<State>& get_final_states() const { return F; }
-    State get_start_state() const { return q0; }
+    const map<pair<StateID, Alphabet>, StateID>& getTransitions() const
+    {
+        return P;
+    }
+
+    const set<StateID>& getStates() const
+    {
+        return Q;
+    }
+
+    StateID getStartState() const
+    {
+        return q0;
+    }
 };
-
-int main()
-{
-    // Usage example:
-    set<int> states = { 0, 1, 2 };
-    set<char> alphabet = { 'a', 'b' };
-
-    DFA<int, char> myDfa(states, alphabet, 0);
-    myDfa.set_final_states({ 2 });
-
-    myDfa.add_transition(0, 'a', 1);
-    myDfa.add_transition(1, 'b', 2);
-
-    vector<char> input = { 'a', 'b' };
-    cout << (myDfa.is_accepted(input) ? "Accepted" : "Rejected") << endl;
-
-    return 0;
-}

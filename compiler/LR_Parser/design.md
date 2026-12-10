@@ -66,8 +66,8 @@ So, maintain a `map<input,state>` to simulate that.
 > ![NOTE]  
 > Let Create the new state and then compare if the new state is exixting then change the referance to the esisting state.
 
-
 like for example take this  initial state:
+
 ```txt
 state I0
 
@@ -82,20 +82,38 @@ p3) A->.b
 ```
 
 processing rule 0, `S->S'.$`, `rule.dot=1` next symbol to scan is `$`.  $\delta(I_0,\$)=accept \ state$.  
-processing rule 1, `S'->A.A`, `rule.dot=1` next symbol to scan is `A`. $\delta(I_0, A)=I_1$.    
+processing rule 1, `S'->A.A`, `rule.dot=1` next symbol to scan is `A`. $\delta(I_0, A)=I_1$.
  we have to find closure again: expand state 1.
 
 processing rule 2, `A->a.A`, $\delta(I_0,a)=I_2$.
 processing rule 3, `A->b.`, $\delta(I_0, b)=I_3$.
 
+iterating **production by production** inside a state and creating a new state for each rule:
+> *"processing rule 1, `S'->A.A` ... $\delta(I_0, A) = I_1$. processing rule 2, `A->a.A`, $\delta(I_0, a) = I_2$."*
 
+#### **What happens if a state has TWO items expecting the same symbol after the dot?**
 
+For example, consider a state containing both:
 
+* $E \rightarrow E \bullet + T$
+* $E \rightarrow E \bullet + F$
 
-#### Connecting with GOTO and ACTION
+If you process rule-by-rule, you would accidentally create **two separate states** on input `+`, violating the definition of a **Deterministic** Finite Automaton (DFA)!
 
-**The DFA state transitions can be directly converted to GOTO. _(for non-terminal)_**
+**The Fix:** You must **group items by the symbol immediately after the dot** (`rhs[dot]`) first!
+For a given state $I$ and a grammar symbol $X$:
 
-**But have to define Action _(for terminal)_ seperately.**
+1. Collect **all** items in $I$ where `rhs[dot] == X`.
+2. Advance the dot (`dot + 1`) for *all* of them simultaneously to form the new state's **kernel**.
+3. Run `CLOSURE()` on that entire kernel at once to get state $J = \text{GOTO}(I, X)$.
 
+### Connecting with GOTO and ACTION
 
+**The DFA state transitions can be directly converted to GOTO. *(for non-terminal)***
+
+**But have to define Action *(for terminal)* seperately.**
+
+* If state $I_i$ contains a completed item $[A \rightarrow \alpha\bullet]$ (where `dot == rhs.size()` and $A \neq S'$):
+  * In pure **LR(0)**, you put `Reduce (A -> α)` across **ALL terminal columns (including `$`)** for row $i$ in the `ACTION` table.
+  * *(Note: If you later upgrade to **SLR(1)**—which is much more practical—you only place `Reduce` in columns $a \in \text{FOLLOW}(A)$).*
+* If any cell ends up with both a `Shift` and a `Reduce` (or two `Reduce` actions), your grammar has a **Shift/Reduce** or **Reduce/Reduce conflict** and is not LR(0).
