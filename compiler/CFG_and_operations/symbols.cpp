@@ -12,22 +12,35 @@ struct Symbol {
     Symbol(string name) : name(name), type(SymbolType::TERMINAL) {}
     Symbol(string name, SymbolType type) : name(name), type(type) {}
 
-    bool isTerminal() { return type == SymbolType::TERMINAL; }
-    bool isNonTerminal() { return type == SymbolType::NON_TERMINAL; }
-    bool isEpsilon() { return type == SymbolType::EPSILON; }
-    bool isEndMarker() { return type == SymbolType::END_MARKER; }
+    /*
+    'const' needed as the STL libraries iterator set, maps etc are already
+    used const so make it compatible
+    */
+    bool isTerminal() const { return type == SymbolType::TERMINAL; }
+    bool isNonTerminal() const { return type == SymbolType::NON_TERMINAL; }
+    bool isEpsilon() const { return type == SymbolType::EPSILON; }
+    bool isEndMarker() const { return type == SymbolType::END_MARKER; }
 
     // Direct comparison equality
-    bool operator==(Symbol &other) {
+    bool operator==(const Symbol &other) const {
         return type == other.type && name == other.name;
     }
     // not equal
-    bool operator!=(Symbol &other) { return !(*this == other); }
+    bool operator!=(const Symbol &other) const { return !(*this == other); }
 
     //! Ordering (required for set and map)
-    bool operator<(Symbol &other) {
+    bool operator<(const Symbol &other) const {
         if (type != other.type)
             return type < other.type;
         return name < other.name;
+    }
+
+    // firend function used to overload << operator
+    // to make it accessable outside the classs
+    // the 'const' is must
+    friend ostream &operator<<(ostream &os, const Symbol &s) {
+        if (s.isEpsilon())
+            return os << "ε";
+        return os << s.name;
     }
 };
