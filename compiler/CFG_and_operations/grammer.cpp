@@ -1,6 +1,6 @@
+#include "myset.cpp"
 #include "symbols.cpp"
 #include <cstddef>
-#include <map>
 #include <set>
 #include <sstream>
 #include <string>
@@ -34,8 +34,8 @@ struct Production {
 
 // 4 tuple representation (Terminals,NON_TERMINAL,Start,Production)
 struct Grammar {
-    set<Symbol> term;
-    set<Symbol> nonTerm;
+    Set<Symbol> term;
+    Set<Symbol> nonTerm;
     Symbol startSym;
     vector<Production> rules;
 
@@ -82,14 +82,14 @@ struct Grammar {
 
     void setStartSymbol(const Symbol &s) { startSym = s; }
 
-    Production getRules(const Symbol &lhs) {
-        Production p;
-        for (Production rule : rules) {
+    vector<Production> getRules(const Symbol &lhs) const {
+        vector<Production> matches;
+        for (const Production &rule : rules) {
             if (rule.lhs == lhs) {
-                p = rule;
+                matches.push_back(rule);
             }
         }
-        return p;
+        return matches;
     }
 
     void addNewProductionRule(Symbol lhs, vector<Symbol> rhs) {
@@ -108,12 +108,16 @@ struct Grammar {
         rules.push_back(p);
     }
 
-    void addNewProductionRule(string rule) {
+    void addNewProductionRule(const string &rule) {
         int pos = rule.find("->");
+        if (pos == string::npos)
+            return;
 
         stringstream lside(rule.substr(0, pos));
         string left;
         lside >> left; // extracts without spaces
+        if (left.empty())
+            return;
 
         stringstream rside(rule.substr(pos + 2));
         string token;
@@ -124,13 +128,11 @@ struct Grammar {
             } else if (nonTerm.count(Symbol(token, SymbolType::NON_TERMINAL))) {
                 rhs.push_back(Symbol(token, SymbolType::NON_TERMINAL));
             } else {
-                Symbol element(token, SymbolType::TERMINAL);
-                term.insert(element);
-                rhs.push_back(element);
+                rhs.push_back(Symbol(token, SymbolType::TERMINAL));
             }
         }
-        rules.push_back(
-            Production(Symbol(left, SymbolType::NON_TERMINAL), rhs));
+        // Reuses duplicate checking + term/nonTerm updates
+        addNewProductionRule(Symbol(left, SymbolType::NON_TERMINAL), rhs);
     }
 
     void createNewNonTerminal(string nt) {
