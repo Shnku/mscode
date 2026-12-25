@@ -135,6 +135,15 @@ struct Grammar {
         addNewProductionRule(Symbol(left, SymbolType::NON_TERMINAL), rhs);
     }
 
+    void removeProductionRule(const Production &p) {
+        for (auto it = rules.begin(); it != rules.end(); ++it) {
+            if (*it == p) {
+                rules.erase(it);
+                break;
+            }
+        }
+    }
+
     void createNewNonTerminal(string nt) {
         nonTerm.insert(Symbol(nt, SymbolType::NON_TERMINAL));
     }
