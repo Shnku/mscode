@@ -1,4 +1,5 @@
 #include "grammer.cpp"
+#include <cstddef>
 #include <cstdio>
 #include <map>
 #include <stdbool.h>
@@ -32,8 +33,10 @@ struct symbolSet {
     // print
     bool print()
     {
+        cout << "{";
         for (auto it : term)
             printf("%c, ", it);
+        cout << "}";
         return true;
     }
 };
@@ -44,9 +47,9 @@ bool print_set(map<char, symbolSet> f, string msg, string name = "FOLLOW")
 {
     printf(":::%s:: [ ", msg.c_str());
     for (auto it : f) {
-        printf("%s(%c)->{ ", name.c_str(), it.first);
+        printf("%s(%c)-> ", name.c_str(), it.first);
         it.second.print();
-        printf("}, ");
+        printf(", ");
     }
     printf("]\n");
     return true;
@@ -55,7 +58,7 @@ bool print_set(map<char, symbolSet> f, string msg, string name = "FOLLOW")
 bool print_first_set(FIRST f, string msg = "first set") { return print_set(f, msg, "FIRST"); }
 bool print_follow_set(FOLLOW f, string msg = "follow set") { return print_set(f, msg, "FOLLOW"); }
 
-symbolSet find_first_of_string(string alpha, grammar g, FIRST first, bool log = true)
+symbolSet find_first_of_string(string alpha, grammar g, FIRST& first, bool log = true)
 {
     // alpha = ABC
     // FA(alpha)=FA(A)
@@ -77,8 +80,9 @@ symbolSet find_first_of_string(string alpha, grammar g, FIRST first, bool log = 
 
     // Yi = non-terminal; FIRST(X) u {FIRST(Yi)\{ε}}
     bool derive_eplison = true;
-    for (char Y : alpha) {
-        log ? printf("processing:- %c in <%s> :: ", Y, alpha.c_str()) : 0;
+    for (int i = 0; i < alpha.length(); i++) {
+        char Y = alpha[i];
+        log ? printf("processing:- %c in <%s> :: ", Y, alpha.substr(i).c_str()) : 0;
         derive_eplison = false;
         log ? printf("non-terminal => {FIRST(%c)\\{ε}} u FIRST(%s)\n", Y, alpha.c_str()) : 0;
         First_of_alpha.add_all_except(first[Y], '#');
@@ -88,6 +92,9 @@ symbolSet find_first_of_string(string alpha, grammar g, FIRST first, bool log = 
             log ? printf("ε ∈ FIRST(%c) => continue to next symbol in α\n", Y) : 0;
             derive_eplison = true;
             continue;
+        } else { // ε ∉ FIRST(Yi): break here
+            derive_eplison = false;
+            break;
         }
     }
 
@@ -172,7 +179,7 @@ FOLLOW find_follow(grammar g, FIRST first, bool log = true)
             for (int i = 0; i < alpha_B_beta.size(); i++) {
                 char B = alpha_B_beta[i];
                 string beta = alpha_B_beta.substr(i + 1);
-                if (g.is_non_terminal(B) && !beta.empty()) {
+                if (g.is_non_terminal(B)) {
                     log ? printf("Seperation of production:: %c -> %s where, NT:-%c and ß:-%s\n", A, alpha_B_beta.c_str(), B, beta.c_str()) : 0;
                     // If there is a production A->αBβ, then  FOLLOW(B) = FIRST(β)\ε
                     // β=ABCDEF..., so FIRST(β)
@@ -206,26 +213,39 @@ int main()
     grammar g;
 
 #if 1
-    g = grammar({ "A->BC", "A->#" });
-    g.print_the_whole_grammer();
-    find_first(g);
+    // g = grammar({ "A->BC", "A->#" });
+    // g.print_the_whole_grammer();
+    // find_first(g);
     g = grammar({ "A->BCDEF", "B->#", "C->#", "D->#", "F->#", "E->#" });
     g.print_the_whole_grammer();
-    find_first(g);
+    // find_first(g);
+    find_follow(g, find_first(g, true), true);
+
+    g = grammar({ "A->BCDEF", "C->#", "D->#", "F->#", "E->#" });
+    g.print_the_whole_grammer();
+    // find_first(g);
+    find_follow(g, find_first(g, true), true);
 
 #endif
 
 #if 1
-    g = grammar({ "S->SBC", "C->#", "B->bB" });
+    g = grammar({ "S->SBC", "C->#", "B->bB", "S->s" }); // self recursive
     g.print_the_whole_grammer();
-    find_follow(g, find_first(g, false), false);
+    // find_first(g);
+    find_follow(g, find_first(g, true), true);
+
+    g = grammar({ "S->SBC", "C->#", "B->bB" }); // self recursive
+    g.print_the_whole_grammer();
+    // find_first(g);
+    find_follow(g, find_first(g, true), true);
 
 #endif
 
 #if 1
     g = grammar({ "S->ABC", "A->a", "A->#", "B->b", "B->#", "C->c", "C->#" });
+    // g = grammar({ "S->ABC", "A->a", "A->#", "B->b", "B->#", "C->#" });
     g.print_the_whole_grammer();
-    find_follow(g, find_first(g));
+    find_follow(g, find_first(g, true), true);
 
 #endif
 }
