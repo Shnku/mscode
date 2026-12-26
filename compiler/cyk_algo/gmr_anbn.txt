@@ -1,0 +1,6 @@
+S->AX
+S->AB
+X->SB
+A->a
+B->b
+
