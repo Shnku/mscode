@@ -81,7 +81,7 @@ void substitute(Grammar &g, const Symbol &Ai, const Symbol &Aj) {
     }
 }
 
-void remove_left_recursion(Production p, Grammar g) {
+void remove_left_recursion(Grammar &g) {
     // arrange nonterminal in order
     vector<Symbol> orderedNonTerm = g.nonTerm.items;
     for (const Symbol &Ai : orderedNonTerm) {
@@ -92,14 +92,48 @@ void remove_left_recursion(Production p, Grammar g) {
                 break;
 
             substitute(g, Ai, Aj);
-
-            // Phase 2: Clean up any immediate left recursion on Ai
-            eliminateImmediate(g, Ai);
         }
+        // Phase 2: Clean up any immediate left recursion on Ai
+        eliminateImmediate(g, Ai);
     }
 }
 
+/*
+ *
+ *
+ Testing the left recursion implementation with a sample grammar.
+ ********* main function *********
+ */
+
 int main() {
-    Grammar G;
-    cout << G;
+    /*
+    The grammar:
+    E -> E + T | T
+    T -> T * F | F
+    F -> ( E ) | id
+    */
+    Grammar g = Grammar();
+    Symbol E = Symbol("E", SymbolType::NON_TERMINAL);
+    Symbol T = Symbol("T", SymbolType::NON_TERMINAL);
+    Symbol F = Symbol("F", SymbolType::NON_TERMINAL);
+    g.setStartSymbol(E);
+    Symbol plus = Symbol("+", SymbolType::TERMINAL);
+    Symbol star = Symbol("*", SymbolType::TERMINAL);
+    Symbol lparen = Symbol("(", SymbolType::TERMINAL);
+    Symbol rparen = Symbol(")", SymbolType::TERMINAL);
+    Symbol id = Symbol("id", SymbolType::TERMINAL);
+
+    g.addNewProductionRule(E, {E, plus, T});
+    g.addNewProductionRule(E, {T});
+    g.addNewProductionRule(T, {T, star, F});
+    g.addNewProductionRule(T, {F});
+    g.addNewProductionRule(F, {lparen, E, rparen});
+    g.addNewProductionRule(F, {id});
+
+    cout << "Before left recursion:\n";
+    cout << g;
+    remove_left_recursion(g);
+    cout << "After left recursion:\n";
+    cout << g;
+    return 0;
 }
