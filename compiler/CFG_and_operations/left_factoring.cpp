@@ -44,9 +44,10 @@ bool factorNonTerminalOnce(Grammar &g, const Symbol &A) {
     if (prefix.empty())
         return false;
 
-    // Remove the old production and add the new one
-    for (auto &rule : rules) {
-        g.removeProductionRule(rule);
+    // remove the procuctions with this matching prefix
+    for (auto &i : rules) {
+        if (i.rhs_startsWith(prefix))
+            g.removeProductionRule(i);
     }
 
     // Create A' and build the two new rule
@@ -75,25 +76,33 @@ void perform_left_factoring(Grammar &g) {
     bool changed = true;
     while (changed) {
         changed = false;
-        for (auto &nonTerminal : g.nonTerm) {
+        auto snapshot = g.nonTerm; // safe copy
+        for (const auto &nonTerminal : snapshot) {
             if (factorNonTerminalOnce(g, nonTerminal)) {
                 changed = true;
+                break; // refresh snapshot so new A' is included to next pass
             }
         }
     }
 }
 
-// main
+/*
+ *
+ *
+ Testing the left factoring implementation with a sample grammar.
+ ********* main function *********
+ */
+
 int main() {
     // S -> i E t S | i E t S e S | a
     Grammar g = Grammar();
-    Symbol S = Symbol("S", SymbolType::NON_TERMINAL);
-    Symbol E = Symbol("E", SymbolType::NON_TERMINAL);
+    Symbol S = Symbol("Stmt", SymbolType::NON_TERMINAL);
+    Symbol E = Symbol("Expr", SymbolType::NON_TERMINAL);
     g.setStartSymbol(S);
-    Symbol i = Symbol("i", SymbolType::TERMINAL);
-    Symbol t = Symbol("t", SymbolType::TERMINAL);
-    Symbol e = Symbol("e", SymbolType::TERMINAL);
-    Symbol a = Symbol("a", SymbolType::TERMINAL);
+    Symbol i = Symbol("if", SymbolType::TERMINAL);
+    Symbol t = Symbol("then", SymbolType::TERMINAL);
+    Symbol e = Symbol("else", SymbolType::TERMINAL);
+    Symbol a = Symbol("any", SymbolType::TERMINAL);
 
     g.addNewProductionRule(S, {i, E, t, S});
     g.addNewProductionRule(S, {i, E, t, S, e, S});

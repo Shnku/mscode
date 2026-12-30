@@ -19,6 +19,17 @@ struct Production {
         return lhs == other.lhs && rhs == other.rhs;
     }
 
+    // rhs startwith maching prefix
+    bool rhs_startsWith(const vector<Symbol> &prefix) {
+        if (rhs.size() < prefix.size())
+            return false;
+        for (size_t i = 0; i < prefix.size(); ++i) {
+            if (rhs[i] != prefix[i])
+                return false;
+        }
+        return true;
+    }
+
     // firend function used to overload << operator
     // to make it accessable outside the classs
     friend ostream &operator<<(ostream &os, const Production &p) {
